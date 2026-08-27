@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+# The sitemap is generated dynamically by the backend from live blog content.
+# Replace this with your deployed backend's URL (Sitemap: can point cross-origin —
+# only robots.txt itself has to live on the frontend's own domain).
+Sitemap: https://your-backend-domain.example.com/sitemap.xml

@@ -1,0 +1,17 @@
+# Local Claude Code settings — machine-specific, not part of the project
+.claude/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Safety net — actual env files live in backend/ and frontend/ with their
+# own .gitignore, but this catches any stray .env dropped at the root too.
+.env
+.env.local
+*.local

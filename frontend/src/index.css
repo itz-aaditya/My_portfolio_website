@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Registers the utilities (bg-background, text-accent, etc.) — the actual
+     active values are (re)defined below per color-scheme, light here as the
+     fallback/initial value. */
+  --color-background: #f7f7fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1effa;
+  --color-border: #e2dff0;
+  --color-foreground: #16151f;
+  --color-muted: #6b6784;
+  --color-accent: #6c5ce7;
+  --color-accent-soft: #dad3f7;
+  --color-highlight: #b5790c;
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Follows the OS/browser preference when the visitor hasn't made an explicit choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-background: #0b0a12;
+    --color-surface: #14121f;
+    --color-surface-2: #1b1830;
+    --color-border: #2a2640;
+    --color-foreground: #edebf5;
+    --color-muted: #9a96b5;
+    --color-accent: #8b7fe8;
+    --color-accent-soft: #4c4470;
+    --color-highlight: #f0b429;
+  }
+}
+
+/* Explicit toggle (localStorage-backed) always wins over system preference. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #0b0a12;
+  --color-surface: #14121f;
+  --color-surface-2: #1b1830;
+  --color-border: #2a2640;
+  --color-foreground: #edebf5;
+  --color-muted: #9a96b5;
+  --color-accent: #8b7fe8;
+  --color-accent-soft: #4c4470;
+  --color-highlight: #f0b429;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-background: #f7f7fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1effa;
+  --color-border: #e2dff0;
+  --color-foreground: #16151f;
+  --color-muted: #6b6784;
+  --color-accent: #6c5ce7;
+  --color-accent-soft: #dad3f7;
+  --color-highlight: #b5790c;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Slim, theme-aware scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-background);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+  border: 2px solid var(--color-background);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-background);
+}
+
+/* --- Decorative background blobs (pure CSS, used behind hero/section content) --- */
+.bg-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* --- Scroll-reveal animation, driven by the Reveal component toggling this class --- */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* --- Hides the native scrollbar on horizontal snap-scrollers (e.g. the
+   mobile testimonials carousel) while touch/drag scrolling still works --- */
+.scrollbar-hide {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* old Edge/IE */
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none; /* Chrome, Safari */
+}
+
+/* --- Blinking cursor for the rotating-role typewriter effect --- */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.animate-blink {
+  animation: blink 1s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-blink {
+    animation: none;
+  }
+}
+
+/* Rendered TipTap HTML — used for both the admin editor surface and the
+   public blog detail page, so both read the same rich-text content consistently. */
+.blog-content,
+.tiptap-editor .ProseMirror {
+  color: var(--color-foreground);
+  line-height: 1.75;
+}
+
+.blog-content h1,
+.tiptap-editor .ProseMirror h1 {
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+  margin: 1.5em 0 0.5em;
+}
+
+.blog-content h2,
+.tiptap-editor .ProseMirror h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+  margin: 1.5em 0 0.5em;
+}
+
+.blog-content h3,
+.tiptap-editor .ProseMirror h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+  margin: 1.25em 0 0.5em;
+}
+
+.blog-content p,
+.tiptap-editor .ProseMirror p {
+  margin: 0.85em 0;
+}
+
+.blog-content a,
+.tiptap-editor .ProseMirror a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.blog-content ul,
+.tiptap-editor .ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.5em;
+  margin: 0.85em 0;
+}
+
+.blog-content ol,
+.tiptap-editor .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+  margin: 0.85em 0;
+}
+
+.blog-content blockquote,
+.tiptap-editor .ProseMirror blockquote {
+  border-left: 3px solid var(--color-accent);
+  padding-left: 1em;
+  color: var(--color-muted);
+  font-style: italic;
+  margin: 1em 0;
+}
+
+.blog-content img,
+.tiptap-editor .ProseMirror img {
+  border-radius: 0.75rem;
+  margin: 1em 0;
+  max-width: 100%;
+}
+
+.blog-content code,
+.tiptap-editor .ProseMirror code {
+  font-family: var(--font-mono);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  padding: 0.15em 0.4em;
+  font-size: 0.875em;
+}
+
+.tiptap-editor .ProseMirror {
+  min-height: 220px;
+  outline: none;
+  padding: 1rem;
+}

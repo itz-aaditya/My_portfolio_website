@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0a12" />
+
+    <!-- Baseline SEO tags — the app is client-rendered with no server-side
+         rendering, so these are the only tags crawlers/scrapers that don't
+         execute JavaScript will ever see (most social-media link previews).
+         src/hooks/usePageMeta.js overrides these per-route for crawlers that
+         do execute JS, like Googlebot. -->
+    <title>my-cms-portfolio</title>
+    <meta name="description" content="Full-stack developer portfolio — projects, services, and writing." />
+    <meta name="robots" content="index, follow" />
+
+    <meta property="og:site_name" content="my-cms-portfolio" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="my-cms-portfolio" />
+    <meta property="og:description" content="Full-stack developer portfolio — projects, services, and writing." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="my-cms-portfolio" />
+    <meta name="twitter:description" content="Full-stack developer portfolio — projects, services, and writing." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Applied before first paint so there's no flash of the wrong theme.
+      // Explicit choice (localStorage) wins; otherwise follow system preference.
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme')
+          if (stored === 'light' || stored === 'dark') {
+            document.documentElement.setAttribute('data-theme', stored)
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
