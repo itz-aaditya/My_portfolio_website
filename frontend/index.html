@@ -2,42 +2,74 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b0a12" />
 
-    <!-- Baseline SEO tags — the app is client-rendered with no server-side
-         rendering, so these are the only tags crawlers/scrapers that don't
-         execute JavaScript will ever see (most social-media link previews).
-         src/hooks/usePageMeta.js overrides these per-route for crawlers that
-         do execute JS, like Googlebot. -->
+    <!-- Google Site Verification -->
     <meta name="google-site-verification" content="Zc72L1x-lH9l73z97hfeXZcCCfIuLfFZctJnluQum0E" />
 
-<!-- Main SEO Title & Description -->
-<title>Aaditya Kumar | Full-Stack & AI Engineer</title>
-<meta name="description" content="Portfolio of Aaditya Kumar — Full-Stack & AI Engineer specializing in React, Node.js, MERN stack, Machine Learning, and NLP solutions." />
-<meta name="robots" content="index, follow" />
+    <!-- Main SEO Title & Description -->
+    <title>Aaditya Kumar Jha — Full-Stack Developer & AI Engineer</title>
+    <meta name="description" content="Portfolio of Aaditya Kumar Jha — Full-Stack & AI Engineer specializing in React, Node.js, MERN stack, Machine Learning, and NLP solutions." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://aadityakumar.com.np/" />
 
-<!-- Open Graph (LinkedIn / Social Media Previews) -->
-<meta property="og:site_name" content="Aaditya Kumar Portfolio" />
-<meta property="og:type" content="website" />
-<meta property="og:title" content="Aaditya Kumar | Full-Stack & AI Engineer" />
-<meta property="og:description" content="Explore full-stack web applications, machine learning models, and AI projects built by Aaditya Kumar." />
+    <!-- Browser Favicon, iOS Apple Touch Icon, and Manifest -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
-<!-- Twitter Meta Tags -->
-<meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="Aaditya Kumar | Full-Stack & AI Engineer" />
-<meta name="twitter:description" content="Explore full-stack web applications, machine learning models, and AI projects built by Aaditya Kumar." />
+    <!-- Open Graph / LinkedIn / Social Media Previews -->
+    <meta property="og:site_name" content="Aaditya Kumar Jha Portfolio" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://aadityakumar.com.np/" />
+    <meta property="og:title" content="Aaditya Kumar Jha — Full-Stack Developer & AI Engineer" />
+    <meta property="og:description" content="Explore full-stack web applications, machine learning models, and AI projects built by Aaditya Kumar Jha." />
+    <meta property="og:image" content="https://aadityakumar.com.np/og-image.png" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Twitter Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Aaditya Kumar Jha — Full-Stack Developer & AI Engineer" />
+    <meta name="twitter:description" content="Explore full-stack web applications, machine learning models, and AI projects built by Aaditya Kumar Jha." />
+    <meta name="twitter:image" content="https://aadityakumar.com.np/og-image.png" />
+
+    <!-- JSON-LD Person Schema Markup for Google Knowledge Graph & AI Engines -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Aaditya Kumar Jha",
+      "alternateName": [
+        "Aaditya",
+        "Aditya",
+        "Aaditya Kumar",
+        "Aditya Kumar",
+        "Aditya Kumar Jha",
+        "itz-aaditya",
+        "itz-aadityakumar",
+        "aadityakumarjha123"
+      ],
+      "url": "https://aadityakumar.com.np",
+      "jobTitle": "Full-Stack & AI Engineer",
+      "sameAs": [
+        "https://github.com/itz-aaditya",
+        "https://www.linkedin.com/in/aaditya-kumar-jha-71a0852b4/",
+        "https://www.kaggle.com/aadityakumarjha123"
+      ]
+    }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Theme Initializer Script -->
     <script>
-      // Applied before first paint so there's no flash of the wrong theme.
-      // Explicit choice (localStorage) wins; otherwise follow system preference.
       (function () {
         try {
           var stored = localStorage.getItem('theme')
