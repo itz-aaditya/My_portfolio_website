@@ -20,11 +20,16 @@ export const protect = asyncHandler(async (req, res, next) => {
     throw new Error("Not authorized, invalid or expired token");
   }
 
-  const user = await User.findById(decoded.id);
+  const user = await User.findById(decoded.id).select("+passwordChangedAt");
 
   if (!user) {
     res.status(401);
     throw new Error("Not authorized, user no longer exists");
+  }
+
+  if (user.changedPasswordAfter(decoded.iat)) {
+    res.status(401);
+    throw new Error("Password was changed. Please log in again.");
   }
 
   if (!user.isActive) {

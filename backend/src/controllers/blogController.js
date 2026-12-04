@@ -1,6 +1,7 @@
 import asyncHandler from "../utils/asyncHandler.js";
 import Blog from "../models/Blog.js";
 import { logActivity } from "../utils/activityLog.js";
+import { sanitizeBlogHtml } from "../utils/html.js";
 
 // GET /api/blogs — public
 export const listBlogs = asyncHandler(async (req, res) => {
@@ -15,6 +16,9 @@ export const getBlogBySlug = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error("Blog not found");
   }
+  // Also cleaned on the way out, so posts saved before write-time sanitizing
+  // existed can never deliver script to a reader (or a logged-in superadmin).
+  blog.content = sanitizeBlogHtml(blog.content);
   res.status(200).json({ success: true, blog });
 });
 
@@ -27,7 +31,11 @@ export const createBlog = asyncHandler(async (req, res) => {
     throw new Error("title and content are required");
   }
 
-  const blog = await Blog.create({ title, content, coverImage: coverImage || "" });
+  const blog = await Blog.create({
+    title,
+    content: sanitizeBlogHtml(content),
+    coverImage: coverImage || "",
+  });
 
   await logActivity({
     user: req.user,
@@ -49,7 +57,7 @@ export const updateBlog = asyncHandler(async (req, res) => {
 
   const { title, content, coverImage, slug } = req.body;
   if (title !== undefined) blog.title = title;
-  if (content !== undefined) blog.content = content;
+  if (content !== undefined) blog.content = sanitizeBlogHtml(content);
   if (coverImage !== undefined) blog.coverImage = coverImage;
   if (slug !== undefined) blog.slug = slug;
 
