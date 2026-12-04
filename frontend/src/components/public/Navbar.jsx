@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { useSectionVisibility } from '../../context/SectionVisibilityContext'
 import ThemeToggle from '../shared/ThemeToggle'
+import { SITE_NAME, SITE_INITIALS } from '../../config/site'
 
 const NAV_LINKS = [
   { label: 'Home', to: '/#home' },
   { label: 'About', to: '/#about', section: 'about' },
+  { label: 'Experience', to: '/#experience', section: 'experience' },
   { label: 'Services', to: '/#services', section: 'services' },
   { label: 'Projects', to: '/#projects', section: 'projects' },
   { label: 'Gallery', to: '/#gallery', section: 'gallery' },
@@ -44,10 +46,10 @@ export default function Navbar() {
     >
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
         <Link to="/#home" className="font-display flex items-center gap-2 text-lg font-bold tracking-tight text-foreground">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-highlight text-sm">
-            ✦
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-highlight text-xs font-bold tracking-wide text-white">
+            {SITE_INITIALS}
           </span>
-          my-cms-portfolio
+          {SITE_NAME}
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
