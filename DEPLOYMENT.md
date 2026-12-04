@@ -1,138 +1,150 @@
-# Deployment Guide — my-cms-portfolio
+# Deployment — aadityakumar.com.np
 
-Two independent deployments: the `backend/` Express API and the `frontend/` Vite SPA.
-Deploy the backend first — the frontend build needs its live URL.
+How the live site is set up, how to rebuild it from scratch, and what to check when something breaks.
+Real secrets live only in the Render, Cloudflare and GitHub dashboards — never in this repo.
 
-## 1. Backend — Render or Railway
+## 1. How it fits together
 
-Both platforms work the same way for this app: a Node web service, no build step, started with `npm start`.
+```
+Visitor ──► Cloudflare (DNS, HTTPS, www→root redirect)
+              ├─► aadityakumar.com.np      Cloudflare Pages "my-portfolio-website"   (frontend/)
+              └─► api.aadityakumar.com.np  Render web service "my-portfolio-api"     (backend/)
+                                              ├─► MongoDB Atlas   (content, users, logs)
+                                              ├─► Cloudinary      (images)
+                                              └─► SMTP            (contact-form e-mails)
+```
 
-**Settings**
+| Piece | Where | Deploys when |
+|---|---|---|
+| Frontend (React, prerendered) | Cloudflare Pages · `my-portfolio-website` | Push to `main`, admin content saved, daily at 06:00 NPT |
+| Backend (Express API) | Render · `my-portfolio-api` | Push to `main` |
+| DNS, `www` redirect | Cloudflare · domain `aadityakumar.com.np` | Manual (dashboard) |
+
+The API sits on a subdomain of the site on purpose: the admin login cookie is then first-party
+(`COOKIE_SAMESITE=lax`), which Safari and Firefox don't block, and it adds a second layer of CSRF protection.
+
+## 2. Backend — Render (`my-portfolio-api`)
+
 | Setting | Value |
 |---|---|
 | Root directory | `backend` |
 | Build command | `npm install` |
 | Start command | `npm start` |
-| Node version | 18+ (set via `engines` in package.json, or the platform's Node version picker) |
+| Health check path | `/api/health` (never rate-limited) |
+| Custom domain | `api.aadityakumar.com.np` |
 
-**Environment variables** (set in the platform's dashboard — never commit real values):
+**Environment variables**
 
-| Variable | Value |
-|---|---|
-| `NODE_ENV` | `production` |
-| `PORT` | Usually auto-provided by the platform; leave unset or match their default |
-| `MONGO_URI` | Your MongoDB Atlas connection string (see below) |
-| `JWT_SECRET` | A long random string — generate a new one for production, don't reuse the dev one |
-| `JWT_EXPIRES_IN` | `7d` |
-| `COOKIE_EXPIRES_DAYS` | `7` |
-| `COOKIE_SAMESITE` | `lax` if the API is on a subdomain of your site (recommended, see 2b), else leave unset |
-| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | From your Cloudinary dashboard |
-| `CLIENT_URL` | The deployed **frontend** URL, e.g. `https://your-app.vercel.app` — no trailing slash |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Real SMTP creds — the Ethereal dev fallback is disabled in production (see [sendEmail.js](backend/src/utils/sendEmail.js)) |
-| `ADMIN_NOTIFY_EMAIL` | Where contact-form submissions get emailed |
+| Variable | Value | Notes |
+|---|---|---|
+| `NODE_ENV` | `production` | |
+| `MONGO_URI` | Atlas connection string | Atlas → Network Access must allow Render (`0.0.0.0/0` on the free tier) |
+| `JWT_SECRET` | Long random string | Changing it logs everyone out |
+| `JWT_EXPIRES_IN` | `7d` | |
+| `COOKIE_EXPIRES_DAYS` | `7` | |
+| `COOKIE_SAMESITE` | `lax` | Required for login — see section 1 |
+| `CLIENT_URL` | `https://aadityakumar.com.np` | Only origin CORS allows. The server **refuses to start** in production without it |
+| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | From Cloudinary | |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Mail provider | If missing in production, e-mails are skipped (logged), not sent |
+| `ADMIN_NOTIFY_EMAIL` | Your inbox | Receives contact-form messages |
+| `FRONTEND_DEPLOY_HOOK_URL` | Cloudflare deploy hook | See section 4. Secret — anyone with it can trigger builds |
+| `FRONTEND_REBUILD_DELAY_MS` | *(unset)* | Optional; default 2 minutes |
+| `TRUST_CF_CONNECTING_IP` | *(unset)* | Set `false` only if the API is ever served **without** Cloudflare in front |
+| `SUPERADMIN_USERNAME` / `_EMAIL` / `_PASSWORD` | | Only needed while running the scripts in section 6 |
 
-**Why `CLIENT_URL` matters:** CORS is strictly bound to this single value (`server.js`), and the server now **refuses to start** in production if it's unset — this is intentional, so a CORS misconfiguration fails loudly at boot instead of silently blocking every request from your real frontend later.
+**Rate limits** (per visitor IP, read from Cloudflare's `CF-Connecting-IP`): 200 API requests / 15 min,
+10 login attempts / 15 min, 5 contact messages / hour.
 
-**MongoDB Atlas**: in Network Access, whitelist Render/Railway's outbound IPs, or `0.0.0.0/0` if the platform uses dynamic egress IPs (common on their free/starter tiers).
+## 3. Frontend — Cloudflare Pages (`my-portfolio-website`)
 
-**First superadmin**: after the first deploy, run the seed script once via the platform's shell/console (or a one-off job):
-```
-npm run seed:admin
-```
-This reads `SUPERADMIN_USERNAME` / `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` from env — set those too, at least temporarily, then rotate the password after first login.
+Connected to `itz-aaditya/My_portfolio_website`; every push to `main` builds automatically.
 
-## 2. Frontend — Render Static Site (or Vercel / Netlify)
-
-**Settings**
-| Setting | Value |
+| Setting (Settings → Build) | Value |
 |---|---|
 | Root directory | `frontend` |
 | Build command | `npm run build` |
-| Output directory | `dist` |
+| Build output | `dist` |
+| Production branch | `main` |
+| Variable `VITE_API_URL` | `https://api.aadityakumar.com.np` (no `/api` — [api.js](frontend/src/services/api.js) adds it) |
 
-**Environment variables:**
+`npm run build` bundles the app, then [scripts/prerender.mjs](frontend/scripts/prerender.mjs) fetches the
+live content from the API and writes real HTML for the homepage and blog posts, plus `sitemap.xml` and
+`llms.txt`. This is what Google and AI crawlers read, so **the build needs the API to be up**. If it
+isn't, the build still succeeds but ships an empty shell — the log shows `[prerender] WARNING`.
 
-| Variable | Value |
+Redirects come from [public/_redirects](frontend/public/_redirects) (nothing to set in the dashboard):
+`/Resume..pdf` → `/Resume.pdf`, and everything else falls back to `index.html` so `/admin/...` routes
+work on refresh. [vercel.json](frontend/vercel.json) holds the same rules in case the site moves to Vercel.
+
+## 4. Automatic rebuilds
+
+The prerendered pages are a snapshot, so the frontend is rebuilt whenever content changes:
+
+1. **After admin edits** — saving public content (about, experience, licences, publications, projects,
+   services, gallery, blogs, testimonials, settings) calls `FRONTEND_DEPLOY_HOOK_URL` about 2 minutes
+   later. Several quick saves trigger one rebuild.
+2. **Daily at 06:00 NPT** — [daily-frontend-rebuild.yml](.github/workflows/daily-frontend-rebuild.yml)
+   calls the same hook, using the GitHub secret `FRONTEND_DEPLOY_HOOK_URL`
+   (repo → Settings → Secrets and variables → Actions). It can also be run by hand from the **Actions** tab.
+
+The hook is created in Cloudflare: Workers & Pages → `my-portfolio-website` → Settings → Build →
+**Deploy Hooks** (branch `main`). If it ever leaks, delete it, create a new one, and update both Render
+and GitHub.
+
+## 5. Cloudflare and the domain
+
+- **DNS** for `aadityakumar.com.np` is on Cloudflare. The root and `www` point to Pages; `api` points to Render.
+- **Redirect rule** "www to root": `https://www.*` → `https://${1}`, 301, query string preserved
+  (domain → Rules).
+- The backend's rate limiter trusts Cloudflare's `CF-Connecting-IP` header to tell visitors apart.
+
+## 6. Admin accounts
+
+From the backend folder with a `.env` containing `MONGO_URI` and the `SUPERADMIN_*` values (or from
+Render's Shell):
+
+| Task | Command |
 |---|---|
-| `VITE_API_URL` | The deployed **backend** URL, e.g. `https://your-api.onrender.com` (no `/api` suffix — [api.js](frontend/src/services/api.js) appends it) |
+| Create the first superadmin (empty database) | `npm run seed:admin` |
+| Reset the superadmin's password | `node scripts/set-superadmin-password.js` |
 
-**SPA routing fallback** (so refreshing `/admin/blogs` or `/blog/some-post` doesn't 404 — this is already committed so it works with either host without extra setup):
-- Vercel reads [vercel.json](frontend/vercel.json) (rewrites everything to `index.html`)
-- Netlify reads [public/_redirects](frontend/public/_redirects) (copied into `dist/` at build time)
-- **Render Static Site ignores both files** — set the rules in the dashboard (Static Site → Redirects/Rewrites), in this order:
+Changing a password logs out every existing session for that account. Remove `SUPERADMIN_PASSWORD`
+from the environment afterwards.
 
-  | Source | Destination | Action |
-  |---|---|---|
-  | `/Resume..pdf` | `/Resume.pdf` | Redirect (301) — the CV file was renamed; keeps old links working |
-  | `/*` | `/index.html` | Rewrite |
+## 7. Search engines
 
-  Render serves real files (like the prerendered `blog/<slug>/index.html`) before applying the rewrite.
+Already set up — no action needed for routine edits:
 
-## 2c. Prerendered pages for search engines & AI crawlers
+- **Google Search Console** — property `https://aadityakumar.com.np/`, sitemap submitted.
+- **Bing Webmaster Tools** — imported from Google; also feeds ChatGPT search, Copilot, DuckDuckGo and Yahoo.
 
-`npm run build` does more than bundle the app: after `vite build` it runs
-[scripts/prerender.mjs](frontend/scripts/prerender.mjs), which fetches the live content from the API
-(`VITE_API_URL`) and writes real HTML for the homepage and every blog post, plus `sitemap.xml` and
-`llms.txt`. Crawlers that don't run JavaScript (GPTBot, ClaudeBot, PerplexityBot, link previews) would
-otherwise see an empty page.
+After a big change (new section, new blog post), use **URL Inspection → Request indexing** on the
+changed page in both. Bing's **AI Performance** report shows when Copilot cites the site.
 
-- **`VITE_API_URL` must be set on the frontend's build environment** — the prerender needs it to reach the API.
-- **If the API is unreachable during a build**, the build still succeeds and ships the plain single-page app
-  (with a homepage-only sitemap) — the log shows `[prerender] WARNING`. Rebuild once the API is up.
-- **Keeping it current:** the prebuilt HTML is a snapshot, so:
-  1. Copy the frontend's **Deploy Hook** URL (Render: Static Site → Settings → Deploy Hook).
-  2. Backend env: `FRONTEND_DEPLOY_HOOK_URL=<that URL>`. Saving public content in the admin panel then
-     rebuilds the frontend ~2 minutes later (several quick edits → one rebuild).
-  3. Daily backup rebuild: GitHub repo → Settings → Secrets and variables → Actions → add the same URL as
-     `FRONTEND_DEPLOY_HOOK_URL`. [daily-frontend-rebuild.yml](.github/workflows/daily-frontend-rebuild.yml) uses it.
-- Treat the deploy hook URL like a password — anyone with it can trigger builds.
+## 8. Troubleshooting
 
-## 2b. Same-site API domain (recommended)
+| Symptom | Likely cause / fix |
+|---|---|
+| Admin login bounces back to the login page | `COOKIE_SAMESITE` not `lax`, or `CLIENT_URL` doesn't exactly match `https://aadityakumar.com.np` |
+| Site doesn't show an admin edit | Wait ~3 min; check Cloudflare → Deployments. No new deployment → check `FRONTEND_DEPLOY_HOOK_URL` on Render |
+| Site looks empty to Google / `llms.txt` missing | Last build ran while the API was down — redeploy from Cloudflare → Deployments |
+| Render e-mails about failed health checks | Check the backend logs and `https://api.aadityakumar.com.np/api/health` (should show `"database": "connected"`) |
+| "Too many requests" errors | Rate limit hit — wait 15 minutes. If it happens to everyone at once, check `TRUST_CF_CONNECTING_IP` |
+| Contact form works but no e-mail arrives | `SMTP_*` or `ADMIN_NOTIFY_EMAIL` missing — the backend log says "No SMTP configured" |
+| Section missing on the site | Its **Visible on website** switch is off in the admin panel, or it has no items |
 
-Admin login uses an httpOnly cookie set by the API. If the frontend and API live on
-**unrelated domains** (e.g. `your-app.vercel.app` + `your-api.onrender.com`), that cookie
-is a *third-party* cookie, and Safari and Firefox's tracking protection may block it,
-so admin login silently fails for those visitors.
+## 9. Test a production build locally
 
-Fix: give the API a subdomain of your site, so both are the same "site":
-
-1. On Render/Railway, add a custom domain such as `api.yourdomain.com` and create the
-   DNS record (usually a CNAME) the platform tells you to.
-2. Backend env: `CLIENT_URL=https://yourdomain.com` and `COOKIE_SAMESITE=lax`.
-3. Frontend env: `VITE_API_URL=https://api.yourdomain.com`, then **redeploy** the frontend.
-
-With `lax`, the cookie is first-party and browsers also refuse to send it on cross-site
-form POSTs. That's a second CSRF defence on top of the `X-Requested-With` header check in
-[csrfMiddleware.js](backend/src/middlewares/csrfMiddleware.js).
-
-Leave `COOKIE_SAMESITE` unset (meaning `none`) only if you truly must run on unrelated domains.
-
-## 3. After both are live
-
-1. Confirm `CLIENT_URL` on the backend exactly matches the frontend's deployed URL (protocol + domain, no trailing slash).
-2. Confirm `VITE_API_URL` on the frontend exactly matches the backend's deployed URL.
-3. Re-deploy the frontend if `VITE_API_URL` was set after the first build — Vite bakes env vars in at build time, not runtime.
-4. Log in at `https://your-frontend/admin/login` with the seeded superadmin and rotate its password immediately.
-5. Check `https://your-frontend/sitemap.xml` and `https://your-frontend/llms.txt` exist — both are generated at build time (section 2c). [robots.txt](frontend/public/robots.txt) already points to the sitemap; update its domain if yours differs.
-6. Submit `https://your-frontend/sitemap.xml` to **Google Search Console** and **Bing Webmaster Tools** (Bing's index also feeds ChatGPT search, Copilot, DuckDuckGo and Yahoo), then use "URL Inspection → Request indexing" on the homepage.
-
-## 4. Verify the production build locally before deploying
-
-**Backend** — run it exactly as production will, against your real `.env`:
+**Backend**, against your real `.env`:
 ```powershell
 cd backend
 $env:NODE_ENV="production"; node src/server.js
+curl http://localhost:5000/api/health    # in a second terminal
 ```
-Confirm the console shows `Running in production mode` with no errors, then in another terminal:
-```powershell
-curl http://localhost:5000/api/health
-```
-Should return `"database": "connected"`.
 
-**Frontend** — build and serve the actual production bundle:
+**Frontend**, prerendering from the live API:
 ```powershell
 cd frontend
-npm run build
-npm run preview
+$env:VITE_API_URL="https://api.aadityakumar.com.np"; npm run build
+npm run preview    # open http://localhost:4173
 ```
-Open the printed local URL (typically `http://localhost:4173`) and confirm the site loads, and that navigating directly to a nested route (e.g. paste `http://localhost:4173/blog` into the address bar and refresh) doesn't 404.
