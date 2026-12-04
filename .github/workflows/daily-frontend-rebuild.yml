@@ -1,0 +1,30 @@
+# Rebuilds the frontend once a day so its prebuilt pages (sitemap, llms.txt,
+# the HTML search engines and AI crawlers read) never drift far from the live
+# content — a backup for the backend's rebuild-on-save, which can miss an edit
+# if the API restarts within the 2-minute debounce window.
+#
+# Setup: GitHub repo → Settings → Secrets and variables → Actions → New
+# repository secret named FRONTEND_DEPLOY_HOOK_URL, value = the Render Static
+# Site's deploy hook URL. Without the secret this workflow does nothing.
+
+name: Daily frontend rebuild
+
+on:
+  schedule:
+    - cron: "15 0 * * *" # 00:15 UTC = 06:00 in Nepal
+  workflow_dispatch: # also allows a manual "Run workflow" button
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the frontend deploy hook
+        env:
+          HOOK: ${{ secrets.FRONTEND_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "FRONTEND_DEPLOY_HOOK_URL secret not set; skipping."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Frontend rebuild triggered."

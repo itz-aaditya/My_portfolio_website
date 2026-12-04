@@ -5,12 +5,17 @@ import { getAbout } from '../../services/aboutService'
 import { getServices } from '../../services/servicesService'
 import { useSectionVisibility } from '../../context/SectionVisibilityContext'
 import BrandIcon from './BrandIcon'
+import { getInitialData } from '../../prerender/initialData'
+import { SITE_NAME } from '../../config/site'
 
 const QUICK_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'About', to: '/#about', section: 'about' },
+  { label: 'Experience', to: '/#experience', section: 'experience' },
+  { label: 'Publications', to: '/#publications', section: 'publications' },
   { label: 'Services', to: '/#services', section: 'services' },
   { label: 'Projects', to: '/#projects', section: 'projects' },
+  { label: 'Licenses & Certifications', to: '/#credentials', section: 'credentials' },
   { label: 'Gallery', to: '/#gallery', section: 'gallery' },
   { label: 'Testimonials', to: '/#testimonials', section: 'testimonials' },
   { label: 'Blog', to: '/blog', section: 'blogs' },
@@ -19,8 +24,8 @@ const QUICK_LINKS = [
 
 export default function Footer() {
   const sections = useSectionVisibility()
-  const [about, setAbout] = useState(null)
-  const [services, setServices] = useState([])
+  const [about, setAbout] = useState(() => getInitialData()?.footer?.about || null)
+  const [services, setServices] = useState(() => getInitialData()?.footer?.services || [])
 
   useEffect(() => {
     getAbout()
@@ -36,7 +41,7 @@ export default function Footer() {
   const visibleLinks = QUICK_LINKS.filter((l) => !l.section || sections[l.section])
   const socialEntries = Object.entries(about?.socialLinks || {}).filter(([, url]) => url)
   const location = about?.infoCards?.find((c) => /location/i.test(c.label))?.value
-  const [firstName, ...rest] = (about?.name || 'my-cms-portfolio').split(' ')
+  const [firstName, ...rest] = (about?.name || SITE_NAME).split(' ')
   const lastName = rest.join(' ')
   const showServicesColumn = sections.services && services.length > 0
 
@@ -123,8 +128,8 @@ export default function Footer() {
 
       <div className="relative mx-auto mt-10 flex max-w-7xl flex-col items-center gap-4 border-t border-border pt-6 sm:flex-row sm:justify-between">
         <p className="text-sm text-muted">
-          © {new Date().getFullYear()}{' '}
-          <span className="text-accent">{about?.name || 'my-cms-portfolio'}</span>. All rights reserved.
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span>{' '}
+          <span className="text-accent">{about?.name || SITE_NAME}</span>. All rights reserved.
           {location && (
             <>
               {' '}

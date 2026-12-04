@@ -2,10 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 const ThemeContext = createContext(null)
 
+const isBrowser = typeof window !== 'undefined'
+
 const getSystemPreference = () =>
-  window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  isBrowser && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
 const getStoredTheme = () => {
+  if (!isBrowser) return null
   try {
     const stored = localStorage.getItem('theme')
     return stored === 'light' || stored === 'dark' ? stored : null

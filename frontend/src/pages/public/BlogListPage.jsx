@@ -4,24 +4,24 @@ import { Loader2, Newspaper } from 'lucide-react'
 import { getBlogs } from '../../services/blogService'
 import Reveal from '../../components/public/Reveal'
 import usePageMeta from '../../hooks/usePageMeta'
+import { getInitialData } from '../../prerender/initialData'
+import { blogListMeta } from '../../seo/pageMeta'
+import { formatLongDate } from '../../utils/dates'
 
 const stripHtml = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
 export default function BlogListPage() {
-  const [blogs, setBlogs] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [blogs, setBlogs] = useState(() => getInitialData()?.blogs || [])
+  const [loading, setLoading] = useState(() => !getInitialData()?.blogs)
 
   useEffect(() => {
     getBlogs()
       .then(setBlogs)
+      .catch(() => {}) // keep the prebuilt/empty list if the API is unreachable
       .finally(() => setLoading(false))
   }, [])
 
-  usePageMeta({
-    title: 'Blog | my-cms-portfolio',
-    description: 'Thoughts, updates, and write-ups.',
-    path: '/blog',
-  })
+  usePageMeta(blogListMeta())
 
   return (
     <div className="relative px-6 py-20 sm:py-28">
@@ -69,11 +69,7 @@ export default function BlogListPage() {
                       {stripHtml(blog.content)}
                     </p>
                     <p className="font-mono mt-3 text-xs text-muted">
-                      {new Date(blog.createdAt).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
+                      {formatLongDate(blog.createdAt)}
                     </p>
                   </div>
                 </Link>

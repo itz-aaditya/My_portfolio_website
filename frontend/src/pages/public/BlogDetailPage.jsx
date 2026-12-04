@@ -1,51 +1,41 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { getBlogBySlug } from '../../services/blogService'
 import usePageMeta from '../../hooks/usePageMeta'
 import useJsonLd from '../../hooks/useJsonLd'
-
-const stripHtml = (html) => html?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+import { getInitialData } from '../../prerender/initialData'
+import { blogPostMeta } from '../../seo/pageMeta'
+import { buildBlogPostingSchema } from '../../seo/schema'
+import { formatLongDate } from '../../utils/dates'
 
 export default function BlogDetailPage() {
   const { slug } = useParams()
-  const [blog, setBlog] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // Use the post baked into the HTML at build time when it's this one.
+  const prebuilt = getInitialData()?.blog
+  const initialBlog = prebuilt && prebuilt.slug === slug ? prebuilt : null
+  const [blog, setBlog] = useState(initialBlog)
+  const [loading, setLoading] = useState(!initialBlog)
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
-    setLoading(true)
+    // When moving between posts, reset to this post's prebuilt copy (or a
+    // loading state) so the previous post never shows under the new URL.
+    setBlog(initialBlog)
+    setLoading(!initialBlog)
     setNotFound(false)
     window.scrollTo({ top: 0 })
     getBlogBySlug(slug)
       .then(setBlog)
-      .catch(() => setNotFound(true))
+      // Only a real 404 means the post is gone; on network errors keep any prebuilt copy.
+      .catch((err) => setNotFound(err.response?.status === 404 || !initialBlog))
       .finally(() => setLoading(false))
-  }, [slug])
+  }, [slug, initialBlog])
 
-  usePageMeta({
-    title: blog ? `${blog.title} | my-cms-portfolio Blog` : 'Post not found | my-cms-portfolio',
-    description: blog ? stripHtml(blog.content).slice(0, 160) : undefined,
-    image: blog?.coverImage,
-    path: `/blog/${slug}`,
-    type: 'article',
-    noindex: notFound || !blog,
-  })
+  usePageMeta({ ...blogPostMeta(blog, slug), noindex: notFound || !blog })
 
-  useJsonLd(
-    blog
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: blog.title,
-          image: blog.coverImage || undefined,
-          datePublished: blog.createdAt,
-          dateModified: blog.updatedAt || blog.createdAt,
-          description: stripHtml(blog.content).slice(0, 160),
-          mainEntityOfPage: `${window.location.origin}/blog/${blog.slug}`,
-        }
-      : null
-  )
+  const schema = useMemo(() => (blog ? buildBlogPostingSchema(blog) : null), [blog])
+  useJsonLd(schema)
 
   if (loading) {
     return (
@@ -83,11 +73,7 @@ export default function BlogDetailPage() {
           {blog.title}
         </h1>
         <p className="font-mono mt-4 text-sm text-muted">
-          {new Date(blog.createdAt).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          })}
+          {formatLongDate(blog.createdAt)}
         </p>
 
         {blog.coverImage && (
@@ -98,7 +84,8 @@ export default function BlogDetailPage() {
           />
         )}
 
-        {/* Content is admin-authored HTML from the TipTap editor, not user-submitted input. */}
+        {/* Sanitized server-side against an allow-list (backend/src/utils/html.js) on
+            save and again when served, so no script or event handler can reach here. */}
         <div className="blog-content mt-10 text-lg" dangerouslySetInnerHTML={{ __html: blog.content }} />
       </div>
     </article>

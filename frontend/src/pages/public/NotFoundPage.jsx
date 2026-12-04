@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import usePageMeta from '../../hooks/usePageMeta'
+import { SITE_NAME } from '../../config/site'
 
 export default function NotFoundPage({ homeLink = '/' }) {
-  usePageMeta({ title: 'Page not found | my-cms-portfolio', noindex: true })
+  usePageMeta({ title: `Page not found | ${SITE_NAME}`, noindex: true })
 
   return (
     <div className="relative flex min-h-[80vh] flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center">
