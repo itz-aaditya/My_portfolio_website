@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { Download, Send, UserRound } from 'lucide-react'
+import { BadgeCheck, BookOpen, Download, Send, UserRound } from 'lucide-react'
 import { getIcon } from '../../utils/getIcon'
 import Reveal from './Reveal'
 import SectionHeading from './SectionHeading'
 import RotatingRoleText from './RotatingRoleText'
 
-export default function AboutSection({ about }) {
+export default function AboutSection({ about, featuredCredentials = [], featuredPublications = [] }) {
   return (
     <section id="about" className="relative scroll-mt-20 px-6 pb-24 pt-16 sm:pb-32 sm:pt-24">
       <div className="bg-blob left-1/2 top-0 h-[28rem] w-[28rem] -translate-x-1/2 bg-accent/10" />
@@ -55,6 +55,54 @@ export default function AboutSection({ about }) {
               <div className="mt-2">
                 <RotatingRoleText />
               </div>
+
+              {(featuredCredentials.length > 0 || featuredPublications.length > 0) && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {featuredCredentials.map((c) => {
+                    const badge = (
+                      <>
+                        <BadgeCheck className="h-4 w-4 shrink-0" />
+                        <span>
+                          {c.title}
+                          <span className="font-normal text-muted"> · {c.issuer}</span>
+                        </span>
+                      </>
+                    )
+                    const className =
+                      'inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1.5 text-sm font-semibold text-accent'
+                    return c.verifyUrl ? (
+                      <a
+                        key={c._id}
+                        href={c.verifyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Verify this credential"
+                        className={`${className} transition hover:bg-accent/20`}
+                      >
+                        {badge}
+                      </a>
+                    ) : (
+                      <Link key={c._id} to="/#credentials" className={className}>
+                        {badge}
+                      </Link>
+                    )
+                  })}
+                  {featuredPublications.map((p) => (
+                    <Link
+                      key={p._id}
+                      to="/#publications"
+                      title={p.title}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1.5 text-sm font-semibold text-accent transition hover:bg-accent/20"
+                    >
+                      <BookOpen className="h-4 w-4 shrink-0" />
+                      <span>
+                        Published researcher
+                        {p.venue && <span className="font-normal text-muted"> · {p.venue}</span>}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
               <p className="mt-6 whitespace-pre-line text-base leading-relaxed text-muted">
                 {about.bio}
               </p>

@@ -8,6 +8,8 @@ import mongoSanitize from "express-mongo-sanitize";
 
 import connectDB from "./config/db.js";
 import { apiLimiter } from "./middlewares/rateLimiters.js";
+import { requireCsrfHeader } from "./middlewares/csrfMiddleware.js";
+import { rebuildOnContentChange } from "./middlewares/rebuildOnChange.js";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -15,6 +17,9 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import aboutRoutes from "./routes/aboutRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
+import experienceRoutes from "./routes/experienceRoutes.js";
+import credentialRoutes from "./routes/credentialRoutes.js";
+import publicationRoutes from "./routes/publicationRoutes.js";
 import galleryRoutes from "./routes/galleryRoutes.js";
 import blogRoutes from "./routes/blogRoutes.js";
 import testimonialRoutes from "./routes/testimonialRoutes.js";
@@ -52,29 +57,49 @@ app.use(
     origin: CLIENT_URL,
     credentials: true, // required for httpOnly JWT cookies
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    maxAge: 600, // let browsers cache preflight results for 10 minutes
   })
 );
 
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+// JSON only. No urlencoded parser on purpose: the frontend never sends form
+// bodies, and accepting them is what lets a cross-site <form> drive the API.
+// 2mb is ample for blog HTML — images go straight to Cloudinary, not through here.
+app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 
 // Strip `$` and `.` operators out of user input to block NoSQL injection.
 app.use(mongoSanitize({ replaceWith: "_" }));
 
+/* ------------------------------ Health check ------------------------------ */
+
+// Registered BEFORE the rate limiter on purpose. The hosting platform polls
+// this every few seconds from one IP; counted against apiLimiter it exhausted
+// the 200-per-15-min budget, got 429s, and the platform marked the service
+// unhealthy and restarted it. It's a read-only status probe, safe unlimited.
+app.use("/api/health", healthRoutes);
+
 /* ------------------------------ Rate limiting ------------------------------ */
 
 app.use("/api", apiLimiter);
 
+/* ---------------------------------- CSRF ---------------------------------- */
+
+app.use("/api", requireCsrfHeader);
+
+// Rebuild the prerendered frontend after public content changes.
+app.use("/api", rebuildOnContentChange);
+
 /* --------------------------------- Routes --------------------------------- */
 
-app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/about", aboutRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/experience", experienceRoutes);
+app.use("/api/credentials", credentialRoutes);
+app.use("/api/publications", publicationRoutes);
 app.use("/api/gallery", galleryRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/testimonials", testimonialRoutes);

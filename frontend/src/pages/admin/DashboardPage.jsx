@@ -3,6 +3,9 @@ import {
   UserRound,
   Briefcase,
   FolderGit2,
+  BriefcaseBusiness,
+  BadgeCheck,
+  BookOpen,
   Image,
   Newspaper,
   MessageSquareQuote,
@@ -14,6 +17,9 @@ import { useAuth } from '../../context/AuthContext'
 
 const SECTIONS = [
   { to: '/admin/about', label: 'About', icon: UserRound, permission: 'about', desc: 'Manage your bio and profile info' },
+  { to: '/admin/experience', label: 'Experience', icon: BriefcaseBusiness, permission: 'experience', desc: 'Jobs and internships timeline' },
+  { to: '/admin/credentials', label: 'Licenses & Certifications', icon: BadgeCheck, permission: 'credentials', desc: 'Professional registrations and certificates' },
+  { to: '/admin/publications', label: 'Publications', icon: BookOpen, permission: 'publications', desc: 'Research papers — fill from a DOI' },
   { to: '/admin/services', label: 'Services', icon: Briefcase, permission: 'services', desc: 'Manage offered services' },
   { to: '/admin/projects', label: 'Projects', icon: FolderGit2, permission: 'projects', desc: 'Showcase your featured work' },
   { to: '/admin/gallery', label: 'Gallery', icon: Image, permission: 'gallery', desc: 'Manage portfolio images' },

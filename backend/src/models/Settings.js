@@ -11,12 +11,15 @@ const settingsSchema = new mongoose.Schema(
       gallery: { type: Boolean, default: true },
       blogs: { type: Boolean, default: true },
       testimonials: { type: Boolean, default: true },
+      experience: { type: Boolean, default: true },
+      credentials: { type: Boolean, default: true },
+      publications: { type: Boolean, default: true },
     },
   },
   { timestamps: true }
 );
 
-export const SECTION_NAMES = ["about", "services", "projects", "gallery", "blogs", "testimonials"];
+export const SECTION_NAMES = ["about", "services", "projects", "gallery", "blogs", "testimonials", "experience", "credentials", "publications"];
 
 const Settings = mongoose.model("Settings", settingsSchema);
 

@@ -9,6 +9,9 @@ export const PERMISSIONS = [
   "about",
   "testimonials",
   "contacts",
+  "experience",
+  "credentials",
+  "publications",
 ];
 
 const userSchema = new mongoose.Schema(
@@ -49,6 +52,12 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // Set whenever the password changes; any JWT issued before this moment is
+    // rejected by `protect`, so a reset signs out every existing session.
+    passwordChangedAt: {
+      type: Date,
+      select: false,
+    },
   },
   { timestamps: true }
 );
@@ -58,7 +67,17 @@ userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  // Not on first creation — there are no earlier sessions to revoke. Backdated
+  // one second because JWT `iat` has whole-second precision, so a token issued
+  // right after this save still counts as newer.
+  if (!this.isNew) this.passwordChangedAt = new Date(Date.now() - 1000);
 });
+
+// True if the password changed after a token with this `iat` (seconds) was issued.
+userSchema.methods.changedPasswordAfter = function (tokenIssuedAt) {
+  if (!this.passwordChangedAt) return false;
+  return tokenIssuedAt < Math.floor(this.passwordChangedAt.getTime() / 1000);
+};
 
 // Compare a plain-text candidate against the stored hash.
 userSchema.methods.matchPassword = function (enteredPassword) {

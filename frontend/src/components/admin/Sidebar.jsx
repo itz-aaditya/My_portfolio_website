@@ -4,6 +4,9 @@ import {
   UserRound,
   Briefcase,
   FolderGit2,
+  BriefcaseBusiness,
+  BadgeCheck,
+  BookOpen,
   Image,
   Newspaper,
   MessageSquareQuote,
@@ -13,10 +16,14 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { SITE_NAME } from '../../config/site'
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/about', label: 'About', icon: UserRound, permission: 'about' },
+  { to: '/admin/experience', label: 'Experience', icon: BriefcaseBusiness, permission: 'experience' },
+  { to: '/admin/credentials', label: 'Licenses & Certs', icon: BadgeCheck, permission: 'credentials' },
+  { to: '/admin/publications', label: 'Publications', icon: BookOpen, permission: 'publications' },
   { to: '/admin/services', label: 'Services', icon: Briefcase, permission: 'services' },
   { to: '/admin/projects', label: 'Projects', icon: FolderGit2, permission: 'projects' },
   { to: '/admin/gallery', label: 'Gallery', icon: Image, permission: 'gallery' },
@@ -67,7 +74,7 @@ export default function Sidebar({ open, onClose }) {
       <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface/40 md:flex">
         <div className="flex h-16 items-center border-b border-border px-6">
           <span className="font-display text-sm font-bold tracking-tight text-foreground">
-            my-cms-portfolio
+            {SITE_NAME}
           </span>
         </div>
         <SidebarContent />
@@ -91,7 +98,7 @@ export default function Sidebar({ open, onClose }) {
         >
           <div className="flex h-16 items-center justify-between border-b border-border px-6">
             <span className="font-display text-sm font-bold tracking-tight text-foreground">
-              my-cms-portfolio
+              {SITE_NAME}
             </span>
             <button
               type="button"

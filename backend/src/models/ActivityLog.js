@@ -17,7 +17,7 @@ const activityLogSchema = new mongoose.Schema(
     },
     resource: {
       type: String,
-      required: true, // e.g. "auth", "about", "service", "project", "gallery", "blog", "user", "settings"
+      required: true, // e.g. "auth", "about", "service", "project", "gallery", "blog", "experience", "credential", "publication", "user", "settings"
     },
     summary: {
       type: String,

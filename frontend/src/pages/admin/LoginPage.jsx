@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Loader2, Lock, LogIn, Mail } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import usePageMeta from '../../hooks/usePageMeta'
+import { SITE_NAME, SITE_INITIALS } from '../../config/site'
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth()
@@ -14,7 +15,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  usePageMeta({ title: 'Admin Login | my-cms-portfolio', noindex: true })
+  usePageMeta({ title: `Admin Login | ${SITE_NAME}`, noindex: true })
 
   if (!loading && user) {
     const from = location.state?.from?.pathname || '/admin'
@@ -41,11 +42,11 @@ export default function LoginPage() {
 
       <div className="relative w-full max-w-sm">
         <div className="text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-highlight text-lg">
-            ✦
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-highlight text-sm font-bold tracking-wide text-white">
+            {SITE_INITIALS}
           </span>
           <h1 className="font-display mt-4 text-2xl font-bold text-foreground">Admin Login</h1>
-          <p className="mt-1 text-sm text-muted">my-cms-portfolio dashboard</p>
+          <p className="mt-1 text-sm text-muted">{SITE_NAME} · Portfolio dashboard</p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4 rounded-2xl border border-border bg-surface/40 p-6">
